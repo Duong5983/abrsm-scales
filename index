@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABRSM Scales & Arpeggios Trainer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700&family=Playfair+Display:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #0d233a; /* Deep Navy đặc trưng ABRSM */
+            --accent-color: #b89742; /* Gold sang trọng */
+            --bg-color: #f7f9fc;
+            --card-bg: #ffffff;
+            --text-color: #2c3e50;
+            --border-radius: 12px;
+            --shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px 0;
+            border-bottom: 2px solid var(--accent-color);
+        }
+
+        header h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.5rem;
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+
+        header p {
+            font-size: 1rem;
+            color: #666;
+            font-style: italic;
+        }
+
+        /* Khung hiển thị câu hỏi */
+        .display-panel {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 40px 30px;
+            text-align: center;
+            margin-bottom: 40px;
+            position: relative;
+            overflow: hidden;
+            border-top: 5px solid var(--accent-color);
+        }
+
+        .badge {
+            display: inline-block;
+            background: var(--primary-color);
+            color: white;
+            padding: 5px 15px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .prompt-text {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8rem;
+            font-style: italic;
+            color: var(--primary-color);
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .voice-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+
+        select, button.control-btn {
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            background: white;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button.control-btn:hover {
+            background: var(--accent-color);
+            color: white;
+            border-color: var(--accent-color);
+        }
+
+        /* Lưới chọn Grade */
+        .grades-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .grade-card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 25px;
+            text-align: center;
+            transition: transform 0.3s, box-shadow 0.3s;
+            border: 1px solid #eee;
+        }
+
+        .grade-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.12);
+        }
+
+        .grade-card h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.5rem;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+
+        .btn-test {
+            display: inline-block;
+            width: 100%;
+            padding: 12px 20px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.1s;
+        }
+
+        .btn-test:hover {
+            background-color: var(--accent-color);
+        }
+
+        .btn-test:active {
+            transform: scale(0.98);
+        }
+
+        /* Hoạt ảnh đang phát giọng nói */
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .speaking {
+            animation: pulse 1.5s infinite ease-in-out;
+            color: var(--accent-color) !important;
+        }
+
+        @media (max-width: 600px) {
+            header h1 { font-size: 2rem; }
+            .prompt-text { font-size: 1.4rem; }
+            .grades-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>ABRSM Scales Exam Simulator</h1>
+        <p>Luyện tập phản xạ phòng thi cho phần thi Thang âm & Hợp âm rải</p>
+    </header>
+
+    <!-- Bảng hiển thị đề thi -->
+    <div class="display-panel" id="displayPanel">
+        <span class="badge" id="gradeBadge">Chào mừng</span>
+        <div class="prompt-text" id="promptText">Chọn một Grade bên dưới để bắt đầu thi thử...</div>
+        
+        <div class="voice-controls">
+            <select id="voiceSelect">
+                <option value="">Đang tải giọng đọc...</option>
+            </select>
+            <button class="control-btn" id="btnRepeat" onclick="repeatPrompt()" disabled>🔊 Đọc lại</button>
+        </div>
+    </div>
+
+    <!-- Danh sách các Grade -->
+    <div class="grades-grid">
+        <!-- Grade 1 -->
+        <div class="grade-card">
+            <h3>Grade 1</h3>
+            <button class="btn-test" onclick="startTest(1)">Thi Thử</button>
+        </div>
+        <!-- Grade 2 -->
+        <div class="grade-card">
+            <h3>Grade 2</h3>
+            <button class="btn-test" onclick="startTest(2)">Thi Thử</button>
+        </div>
+        <!-- Grade 3 -->
+        <div class="grade-card">
+            <h3>Grade 3</h3>
+            <button class="btn-test" onclick="startTest(3)">Thi Thử</button>
+        </div>
+        <!-- Grade 4 -->
+        <div class="grade-card">
+            <h3>Grade 4</h3>
+            <button class="btn-test" onclick="startTest(4)">Thi Thử</button>
+        </div>
+        <!-- Grade 5 -->
+        <div class="grade-card">
+            <h3>Grade 5</h3>
+            <button class="btn-test" onclick="startTest(5)">Thi Thử</button>
+        </div>
+        <!-- Grade 6 -->
+        <div class="grade-card">
+            <h3>Grade 6</h3>
+            <button class="btn-test" onclick="startTest(6)">Thi Thử</button>
+        </div>
+        <!-- Grade 7 -->
+        <div class="grade-card">
+            <h3>Grade 7</h3>
+            <button class="btn-test" onclick="startTest(7)">Thi Thử</button>
+        </div>
+        <!-- Grade 8 -->
+        <div class="grade-card">
+            <h3>Grade 8</h3>
+            <button class="btn-test" onclick="startTest(8)">Thi Thử</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Cơ sở dữ liệu đề thi từ Grade 1 - 8
+    const examDatabase = {
+        1: [
+            "C major scale, one octave, hands separately, please.",
+            "G major scale, one octave, hands separately.",
+            "D major scale, one octave, hands separately, please.",
+            "F major scale, one octave, hands separately.",
+            "A minor scale, harmonic or melodic, one octave, hands separately.",
+            "D minor scale, harmonic or melodic, one octave, hands separately.",
+            "Contrary-motion scale, C major, one octave, hands starting on the tonic.",
+            "Arpeggio, C major, one octave, hands separately.",
+            "Arpeggio, G major, one octave, hands separately.",
+            "Arpeggio, A minor, one octave, hands separately.",
+            "Arpeggio, D minor, one octave, hands separately."
+        ],
+        2: [
+            "G major scale, two octaves, hands separately, please.",
+            "D major scale, two octaves, hands separately.",
+            "A major scale, two octaves, hands separately, please.",
+            "F major scale, two octaves, hands separately.",
+            "E minor scale, harmonic or melodic, two octaves, hands separately.",
+            "G minor scale, harmonic or melodic, two octaves, hands separately.",
+            "C major scale, two octaves, hands together, please.",
+            "A minor scale, harmonic or melodic, two octaves, hands together.",
+            "Contrary-motion scale, C major, two octaves, hands starting on the tonic.",
+            "Contrary-motion scale, A harmonic minor, two octaves, hands starting on the tonic.",
+            "Chromatic scale starting on D, one octave, hands separately.",
+            "Arpeggios, G major, two octaves, hands separately.",
+            "Arpeggios, D major, two octaves, hands separately.",
+            "Arpeggios, E minor, two octaves, hands separately.",
+            "Arpeggios, C major, two octaves, hands together."
+        ],
+        3: [
+            "A major scale, two octaves, hands together, please.",
+            "E major scale, two octaves, hands together.",
+            "B major scale, two octaves, hands together, please.",
+            "Bb major scale, two octaves, hands together.",
+            "Eb major scale, two octaves, hands together.",
+            "B minor scale, harmonic or melodic, two octaves, hands together.",
+            "G minor scale, harmonic or melodic, two octaves, hands together.",
+            "C minor scale, harmonic or melodic, two octaves, hands together.",
+            "Contrary-motion scale, A major, two octaves, hands starting on the tonic.",
+            "Contrary-motion scale, A harmonic minor, two octaves, hands starting on the tonic.",
+            "Chromatic scale starting on A-flat, two octaves, hands separately.",
+            "Arpeggios, A major, two octaves, hands together, please.",
+            "Arpeggios, E major, two octaves, hands together.",
+            "Arpeggios, B minor, two octaves, hands together.",
+            "Arpeggios, G minor, two octaves, hands together."
+        ],
+        4: [
+            "Bb major scale, two octaves, hands together, please.",
+            "Eb major scale, two octaves, hands together.",
+            "B minor scale, harmonic or melodic, two octaves, hands together.",
+            "C minor scale, harmonic or melodic, two octaves, hands together.",
+            "B major scale, two octaves, hands separately.",
+            "F# major scale, two octaves, hands separately.",
+            "Ab major scale, two octaves, hands separately.",
+            "F# minor scale, harmonic or melodic, two octaves, hands separately.",
+            "F minor scale, harmonic or melodic, two octaves, hands separately.",
+            "Contrary-motion scale, Eb major, two octaves, hands starting on the tonic.",
+            "Contrary-motion scale, C harmonic minor, two octaves, hands starting on the tonic.",
+            "Chromatic scale starting on F#, two octaves, hands together.",
+            "Arpeggios, Bb major, two octaves, hands together.",
+            "Arpeggios, Eb major, two octaves, hands together.",
+            "Arpeggios, B minor, two octaves, hands together.",
+            "Arpeggios, C minor, two octaves, hands together.",
+            "Arpeggios, B major, two octaves, hands separately.",
+            "Arpeggios, F# major, two octaves, hands separately.",
+            "Arpeggios, Ab major, two octaves, hands separately.",
+            "Arpeggios, F# minor, two octaves, hands separately.",
+            "Arpeggios, F minor, two octaves, hands separately."
+        ],
+        5: [
+            "C major scale, three octaves, hands together, please.",
+            "G major scale, three octaves, hands together.",
+            "D major scale, three octaves, hands together.",
+            "A major scale, three octaves, hands together.",
+            "E major scale, three octaves, hands together.",
+            "B major scale, three octaves, hands together.",
+            "F# major scale, three octaves, hands together.",
+            "Contrary-motion scale, F major, two octaves, hands starting on the tonic.",
+            "Contrary-motion scale, D harmonic minor, two octaves, hands starting on the tonic.",
+            "Chromatic scale starting on any black key, two octaves, hands together.",
+            "Chromatic contrary-motion scale, starting on D, two octaves.",
+            "Arpeggios, C major, three octaves, hands together.",
+            "Arpeggios, G major, three octaves, hands together, please.",
+            "Arpeggios, D major, three octaves, hands together.",
+            "Arpeggios, A major, three octaves, hands together."
+        ],
+        6: [
+            "C major scale, four octaves, hands together, staccato, please.",
+            "G major scale, four octaves, hands together, legato, please.",
+            "A minor scale, harmonic, four octaves, hands together, staccato.",
+            "Contrary-motion scale, A major, two octaves, hands together.",
+            "Scale in thirds, C major, hands separately, two octaves.",
+            "Arpeggios, C major, root position, four octaves, hands together.",
+            "Arpeggios, G major, first inversion, four octaves, hands together."
+        ],
+        7: [
+            "D major scale, four octaves, hands together, legato, please.",
+            "D major scale, four octaves, hands together, staccato, please.",
+            "Scale in thirds, G major, hands together, two octaves.",
+            "Contrary-motion scale, Bb major, two octaves.",
+            "Dominant seventh in the key of C, four octaves, hands together.",
+            "Diminished seventh starting on B, four octaves, hands together."
+        ],
+        8: [
+            "Whole-tone scale starting on C, two octaves, hands together, please.",
+            "Scale in sixths, C major, four octaves, hands together.",
+            "Contrary-motion scale, Eb major, two octaves, hands together.",
+            "Dominant seventh in the key of F, four octaves, hands together.",
+            "Diminished seventh starting on C#, four octaves, hands together.",
+            "Arpeggios, C major, second inversion, four octaves, hands together."
+        ]
+    };
+
+    let currentPrompt = "";
+    let synth = window.speechSynthesis;
+    let voices = [];
+
+    const voiceSelect = document.getElementById('voiceSelect');
+    const promptTextDiv = document.getElementById('promptText');
+    const gradeBadge = document.getElementById('gradeBadge');
+    const btnRepeat = document.getElementById('btnRepeat');
+
+    // Nạp danh sách giọng nói từ trình duyệt
+    function populateVoiceList() {
+        if (typeof synth === 'undefined') return;
+        
+        voices = synth.getVoices();
+        voiceSelect.innerHTML = '';
+        
+        // Lọc và ưu tiên giọng tiếng Anh (đặc biệt là en-GB cho phong cách ABRSM của Anh)
+        const englishVoices = voices.filter(voice => voice.lang.includes('en'));
+        
+        englishVoices.forEach((voice) => {
+            const option = document.createElement('option');
+            option.value = voice.name;
+            option.textContent = `${voice.name} (${voice.lang})`;
+            
+            // Đặt mặc định giọng Microsoft Hazel hoặc giọng phát âm UK nếu có
+            if (voice.lang === 'en-GB' || voice.name.includes('Google UK English')) {
+                option.selected = true;
+            }
+            voiceSelect.appendChild(option);
+        });
+
+        if (englishVoices.length === 0) {
+            const option = document.createElement('option');
+            option.value = "";
+            option.textContent = "Không tìm thấy giọng tiếng Anh, sử dụng giọng mặc định.";
+            voiceSelect.appendChild(option);
+        }
+    }
+
+    populateVoiceList();
+    if (typeof synth !== 'undefined' && synth.onvoiceschanged !== undefined) {
+        synth.onvoiceschanged = populateVoiceList;
+    }
+
+    // Bắt đầu thi ngẫu nhiên một câu của Grade được chọn
+    function startTest(grade) {
+        const gradePrompts = examDatabase[grade];
+        const randomIndex = Math.floor(Math.random() * gradePrompts.length);
+        currentPrompt = gradePrompts[randomIndex];
+
+        // Cập nhật giao diện
+        gradeBadge.textContent = `Grade ${grade}`;
+        promptTextDiv.textContent = currentPrompt;
+        btnRepeat.disabled = false;
+
+        // Đọc to
+        speak(currentPrompt);
+    }
+
+    // Chức năng đọc to văn bản
+    function speak(text) {
+        if (synth.speaking) {
+            synth.cancel(); // Ngắt nếu đang đọc dở câu trước
+        }
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        const selectedVoiceName = voiceSelect.value;
+        
+        // Thiết lập giọng đã chọn
+        const selectedVoice = voices.find(voice => voice.name === selectedVoiceName);
+        if (selectedVoice) {
+            utterance.voice = selectedVoice;
+        }
+
+        // Tốc độ và cao độ vừa phải chuẩn giám khảo
+        utterance.rate = 0.85; 
+        utterance.pitch = 1.0;
+
+        // Hiệu ứng nhấp nháy chữ khi đang đọc
+        utterance.onstart = () => {
+            promptTextDiv.classList.add('speaking');
+        };
+
+        utterance.onend = () => {
+            promptTextDiv.classList.remove('speaking');
+        };
+
+        synth.speak(utterance);
+    }
+
+    // Đọc lại câu hiện tại
+    function repeatPrompt() {
+        if (currentPrompt) {
+            speak(currentPrompt);
+        }
+    }
+</script>
+
+</body>
+</html>
